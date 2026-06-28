@@ -289,20 +289,20 @@ function showVotingPhase(data) {
   showScreen('voting');
   setText('vote-problem', data.problem);
 
-  if (S.myId === data.posterId) {
-    show('view-vote-poster'); hide('view-vote-others');
-    setHtml('vote-grid', data.submissions.map((sub, i) => `
-      <div class="sub-card clickable" onclick="castVote('${sub.id}', this)">
-        <div class="sub-card-label">Advice #${i + 1}</div>
-        <div class="sub-card-body">${subContent(sub)}</div>
-        <button class="vote-btn" onclick="event.stopPropagation(); castVote('${sub.id}', this.closest('.sub-card'))">
-          👑 Pick This One!
-        </button>
-      </div>`).join(''));
+  const isPoster = S.myId === data.posterId;
+  if (isPoster) {
+    show('vote-head-poster'); hide('vote-head-others');
   } else {
-    hide('view-vote-poster'); show('view-vote-others');
+    hide('vote-head-poster'); show('vote-head-others');
     setText('vote-poster-name', data.posterName);
   }
+
+  setHtml('vote-grid', data.submissions.map((sub, i) => `
+    <div class="sub-card ${isPoster ? 'clickable' : ''}" ${isPoster ? `onclick="castVote('${sub.id}', this)"` : ''}>
+      <div class="sub-card-label">Advice #${i + 1}</div>
+      <div class="sub-card-body">${subContent(sub)}</div>
+      ${isPoster ? `<button class="vote-btn" onclick="event.stopPropagation(); castVote('${sub.id}', this.closest('.sub-card'))">👑 Pick This One!</button>` : ''}
+    </div>`).join(''));
 }
 
 function castVote(winnerId, card) {

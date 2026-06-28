@@ -18,6 +18,15 @@ function genCode() {
   return rooms.has(c) ? genCode() : c;
 }
 
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 function makeRoom(code, gameMode) {
   return {
     code,
@@ -25,6 +34,7 @@ function makeRoom(code, gameMode) {
     gameMode: gameMode || 'text',
     state: 'lobby',
     posterIndex: 0,
+    posterOrder: [],
     problem: '',
     submissions: [],
     round: 0,
@@ -62,7 +72,7 @@ function startVoting(room) {
   room.state = 'voting';
   if (room.submissions.length === 0) { endRound(room, null); return; }
   const poster = room.players[room.posterIndex];
-  const subs = room.submissions.map((s, i) => ({
+  const subs = shuffle(room.submissions).map((s, i) => ({
     id: s.playerId,
     content: s.content,
     isImage: s.isImage,
@@ -137,7 +147,8 @@ io.on('connection', (socket) => {
     if (room.players.length < 2) { socket.emit('gameError', 'Need at least 2 players!'); return; }
     room.round = 0;
     room.totalRounds = room.players.length;
-    room.posterIndex = 0;
+    room.posterOrder = shuffle([...Array(room.players.length).keys()]);
+    room.posterIndex = room.posterOrder[0];
     room.players.forEach(p => { p.score = 0; });
     startProblem(room);
   });
@@ -202,7 +213,7 @@ io.on('connection', (socket) => {
       const sorted = [...room.players].sort((a, b) => b.score - a.score);
       io.to(room.code).emit('gameOver', { players: sorted.map(({ id, name, score }) => ({ id, name, score })) });
     } else {
-      room.posterIndex = room.round % room.players.length;
+      room.posterIndex = room.posterOrder[room.round];
       startProblem(room);
     }
   });
