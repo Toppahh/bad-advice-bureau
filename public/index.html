@@ -1,31 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="da">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bad Advice Bureau</title>
+  <title>Brevkassen</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-  <!-- WELCOME -->
+  <!-- VELKOMMEN -->
   <div id="screen-welcome" class="screen active">
     <div class="welcome-wrap">
       <div class="logo">
-        <span class="logo-icon">🗂️</span>
-        <h1>Bad Advice<br>Bureau</h1>
-        <p class="tagline">Your #1 source for absolutely terrible advice since 2026</p>
+        <span class="logo-icon">📬</span>
+        <h1>Brev-<br>kassen</h1>
+        <p class="tagline">Danmarks #1 kilde til totalt forfærdeligt råd siden 2026</p>
       </div>
       <div class="card">
-        <input id="inp-name" type="text" placeholder="Your name..." maxlength="20" class="inp-big" autocomplete="off">
+        <input id="inp-name" type="text" placeholder="Dit navn..." maxlength="20" class="inp-big" autocomplete="off">
         <div class="btn-row">
-          <button onclick="createRoom()" class="btn btn-primary">Create Room</button>
-          <button onclick="toggleJoin()" class="btn btn-secondary">Join Room</button>
+          <button onclick="createRoom()" class="btn btn-primary">Opret rum</button>
+          <button onclick="toggleJoin()" class="btn btn-secondary">Tilslut rum</button>
         </div>
         <div id="join-form" class="hidden">
-          <input id="inp-code" type="text" placeholder="ROOM CODE" maxlength="4" class="inp-big inp-code" autocomplete="off">
-          <button onclick="joinRoom()" class="btn btn-primary btn-full mt8">Join!</button>
+          <input id="inp-code" type="text" placeholder="RUMKODE" maxlength="4" class="inp-big inp-code" autocomplete="off">
+          <button onclick="joinRoom()" class="btn btn-primary btn-full mt8">Tilslut!</button>
         </div>
         <p id="welcome-err" class="err hidden"></p>
       </div>
@@ -36,79 +36,79 @@
   <div id="screen-lobby" class="screen">
     <div class="lobby-wrap">
       <div class="lobby-top">
-        <h2 class="gradient-text">🗂️ Bad Advice Bureau</h2>
+        <h2 class="gradient-text">📬 Brevkassen</h2>
         <div class="code-box">
-          <span class="code-label">Room Code</span>
+          <span class="code-label">Rumkode</span>
           <strong id="lob-code"></strong>
-          <button class="btn-copy" onclick="copyCode()">📋 Copy</button>
+          <button class="btn-copy" onclick="copyCode()">📋 Kopiér</button>
         </div>
       </div>
       <div class="lobby-grid">
         <div class="panel">
-          <h3>Players</h3>
+          <h3>Spillere</h3>
           <div id="lob-players"></div>
         </div>
         <div class="panel" id="host-panel">
-          <h3>Game Mode</h3>
+          <h3>Spilmodus</h3>
           <div class="mode-grid">
             <label class="mode-opt">
               <input type="radio" name="gmode" value="text" checked onchange="setMode('text')">
               <div class="mode-card">
                 <span>✍️</span>
-                <strong>Text Mode</strong>
-                <small>Type your worst advice · 90 seconds</small>
+                <strong>Tekstmodus</strong>
+                <small>Skriv dit værste råd · 90 sekunder</small>
               </div>
             </label>
             <label class="mode-opt">
               <input type="radio" name="gmode" value="image" onchange="setMode('image')">
               <div class="mode-card">
                 <span>🖼️</span>
-                <strong>Image Mode</strong>
-                <small>Find a hilarious pic · 5 minutes</small>
+                <strong>Billedmodus</strong>
+                <small>Find et sjovt billede · 3 minutter</small>
               </div>
             </label>
           </div>
-          <button onclick="startGame()" class="btn btn-primary btn-big">Start Game!</button>
+          <button onclick="startGame()" class="btn btn-primary btn-big">Start spil!</button>
           <p id="lob-err" class="err hidden"></p>
         </div>
         <div class="panel hidden" id="guest-panel">
-          <div class="pulse">Waiting for host to start...</div>
+          <div class="pulse">Venter på at vært starter...</div>
           <p id="mode-info" class="muted mt16"></p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- PROBLEM PHASE -->
+  <!-- PROBLEM FASE -->
   <div id="screen-problem" class="screen">
     <div class="game-wrap">
-      <div class="round-pill">Round <span id="pr-round">1</span> / <span id="pr-total">4</span></div>
+      <div class="round-pill">Runde <span id="pr-round">1</span> / <span id="pr-total">4</span></div>
 
       <div id="view-poster-problem">
-        <div class="role-tag role-pink">🎭 You are the Problem Poster!</div>
-        <h2>What's your problem?</h2>
-        <p class="muted">Be specific and weird. The stranger the situation, the funnier the advice.</p>
-        <textarea id="inp-problem" placeholder="e.g. My cat keeps judging me every time I eat fast food at 2am..." maxlength="500" class="big-ta"></textarea>
+        <div class="role-tag role-pink">🎭 Du er Problemposteren!</div>
+        <h2>Hvad er dit problem?</h2>
+        <p class="muted">Vær specifik og mærkelig — jo mere underlig situationen er, jo sjovere råd.</p>
+        <textarea id="inp-problem" placeholder="f.eks. Min kat dømmer mig hver gang jeg spiser fastfood kl. 2 om natten..." maxlength="500" class="big-ta"></textarea>
         <div class="char-row"><span id="pr-chars">0</span>/500</div>
-        <button onclick="submitProblem()" class="btn btn-primary btn-big">Post My Problem!</button>
+        <button onclick="submitProblem()" class="btn btn-primary btn-big">Post mit problem!</button>
       </div>
 
       <div id="view-wait-problem" class="hidden">
-        <div class="role-tag role-cyan">📬 Stand by...</div>
-        <h2><span id="poster-name-pr"></span> is writing their problem</h2>
+        <div class="role-tag role-cyan">📬 Vent lidt...</div>
+        <h2><span id="poster-name-pr"></span> skriver sit problem</h2>
         <div class="dots"><span></span><span></span><span></span></div>
-        <p class="muted">Warm up your terrible advice muscles.</p>
+        <p class="muted">Varm dine forfærdelige råd-muskler op.</p>
       </div>
     </div>
   </div>
 
-  <!-- ADVICE PHASE -->
+  <!-- RÅD FASE -->
   <div id="screen-advice" class="screen">
     <div class="game-wrap">
       <div class="problem-card">
-        <span class="prob-label">🆘 The Problem</span>
+        <span class="prob-label">🆘 Problemet</span>
         <p id="adv-problem"></p>
-        <span class="prob-by">— posted by <strong id="adv-poster"></strong></span>
+        <span class="prob-by">— postet af <strong id="adv-poster"></strong></span>
       </div>
 
       <div class="timer-wrap">
@@ -116,115 +116,115 @@
         <span id="timer-txt" class="timer-txt"></span>
       </div>
 
-      <!-- Non-poster: submit advice -->
+      <!-- Ikke-poster: send råd -->
       <div id="view-adv-submit">
-        <!-- Text mode -->
+        <!-- Tekstmodus -->
         <div id="adv-text-mode">
-          <h2>Give your WORST advice 😈</h2>
-          <textarea id="inp-advice" placeholder="The most gloriously terrible advice you can give..." maxlength="1000" class="big-ta"></textarea>
+          <h2>Giv dit VÆRSTE råd 😈</h2>
+          <textarea id="inp-advice" placeholder="Det mest glorværdigt forfærdelige råd du kan give..." maxlength="1000" class="big-ta"></textarea>
           <div class="char-row"><span id="adv-chars">0</span>/1000</div>
-          <button onclick="submitText()" class="btn btn-primary btn-big">Submit Advice!</button>
+          <button onclick="submitText()" class="btn btn-primary btn-big">Send råd!</button>
         </div>
 
-        <!-- Image mode -->
+        <!-- Billedmodus -->
         <div id="adv-image-mode" class="hidden">
-          <h2>Find the most absurd image 🖼️</h2>
-          <p class="muted">Drop, upload, paste (Ctrl+V), or enter a URL. You have 5 minutes!</p>
+          <h2>Find det mest absurde billede 🖼️</h2>
+          <p class="muted">Drop, upload, indsæt (Ctrl+V) eller skriv en URL. Du har 3 minutter!</p>
           <div id="drop-zone" class="drop-zone">
             <input type="file" id="img-file" accept="image/*" style="display:none" onchange="onFileUpload(event)">
             <div id="img-placeholder">
               <p class="drop-icon">📸</p>
-              <p class="muted">Drag &amp; drop an image here</p>
-              <div class="or-row"><span class="or-line"></span><span class="or-text">or</span><span class="or-line"></span></div>
-              <button onclick="document.getElementById('img-file').click()" class="btn btn-secondary btn-sm">Upload File</button>
-              <div class="or-row"><span class="or-line"></span><span class="or-text">or</span><span class="or-line"></span></div>
+              <p class="muted">Træk &amp; slip et billede her</p>
+              <div class="or-row"><span class="or-line"></span><span class="or-text">eller</span><span class="or-line"></span></div>
+              <button onclick="document.getElementById('img-file').click()" class="btn btn-secondary btn-sm">Upload fil</button>
+              <div class="or-row"><span class="or-line"></span><span class="or-text">eller</span><span class="or-line"></span></div>
               <div class="url-row">
-                <input id="inp-url" type="text" placeholder="Paste image URL..." class="inp-med" autocomplete="off">
-                <button onclick="loadUrl()" class="btn btn-secondary btn-sm">Load</button>
+                <input id="inp-url" type="text" placeholder="Indsæt billed-URL..." class="inp-med" autocomplete="off">
+                <button onclick="loadUrl()" class="btn btn-secondary btn-sm">Indlæs</button>
               </div>
-              <p class="hint-tiny">Tip: right-click any image → "Copy image address" → paste above, or Ctrl+V to paste from clipboard</p>
+              <p class="hint-tiny">Tip: højreklik på et billede → "Kopiér billedadresse" → indsæt ovenfor, eller tryk Ctrl+V for at indsætte fra udklipsholderen</p>
             </div>
             <div id="img-preview-wrap" class="hidden">
               <img id="img-preview" src="" alt="preview">
-              <button onclick="clearImg()" class="btn btn-danger btn-sm mt8">Remove Image</button>
+              <button onclick="clearImg()" class="btn btn-danger btn-sm mt8">Fjern billede</button>
             </div>
           </div>
-          <button id="btn-submit-img" onclick="submitImage()" class="btn btn-primary btn-big mt8" disabled>Submit Image!</button>
+          <button id="btn-submit-img" onclick="submitImage()" class="btn btn-primary btn-big mt8" disabled>Send billede!</button>
         </div>
 
-        <!-- After submitting -->
+        <!-- Efter afsendelse -->
         <div id="adv-submitted" class="hidden">
-          <div class="submitted-badge">✅ Advice submitted!</div>
-          <p class="muted">Waiting for the others...</p>
+          <div class="submitted-badge">✅ Råd sendt!</div>
+          <p class="muted">Venter på de andre...</p>
           <p id="sub-count" class="sub-count"></p>
         </div>
       </div>
 
-      <!-- Poster waiting -->
+      <!-- Poster venter -->
       <div id="view-adv-poster" class="hidden">
-        <h2>🍿 Your problem is circulating...</h2>
-        <p class="muted">Sit back and wait for the chaos.</p>
+        <h2>🍿 Dit problem cirkulerer...</h2>
+        <p class="muted">Læn dig tilbage og vent på kaoset.</p>
         <div class="dots"><span></span><span></span><span></span></div>
         <p id="poster-sub-count" class="sub-count"></p>
       </div>
     </div>
   </div>
 
-  <!-- VOTING PHASE -->
+  <!-- AFSTEMNING FASE -->
   <div id="screen-voting" class="screen">
     <div class="game-wrap wide">
       <div class="problem-card">
-        <span class="prob-label">🆘 The Problem</span>
+        <span class="prob-label">🆘 Problemet</span>
         <p id="vote-problem"></p>
       </div>
 
       <div id="vote-head-poster" class="hidden">
-        <h2>👑 You're the judge — pick the best worst advice!</h2>
-        <p class="muted">No names shown. Choose wisely.</p>
+        <h2>👑 Du er dommeren — vælg det bedste værste råd!</h2>
+        <p class="muted">Ingen navne vises. Vælg klogt.</p>
       </div>
 
       <div id="vote-head-others" class="hidden">
-        <h2>👀 <span id="vote-poster-name"></span> is judging... check out what everyone sent!</h2>
-        <p class="muted">No names shown until the winner is picked.</p>
+        <h2>👀 <span id="vote-poster-name"></span> vælger vinderen... se hvad alle sendte!</h2>
+        <p class="muted">Ingen navne vises endnu.</p>
       </div>
 
       <div id="vote-grid" class="sub-grid"></div>
     </div>
   </div>
 
-  <!-- RESULTS -->
+  <!-- RESULTATER -->
   <div id="screen-results" class="screen">
     <div class="game-wrap wide">
       <div id="winner-block">
         <div class="crown-anim">👑</div>
-        <div class="winner-label">WINNER</div>
+        <div class="winner-label">VINDER</div>
         <div id="res-winner-name" class="winner-name"></div>
         <div id="res-winner-sub" class="winner-sub"></div>
       </div>
 
-      <h3>All Advice This Round:</h3>
+      <h3>Alt råd denne runde:</h3>
       <div id="all-subs" class="sub-grid"></div>
 
-      <h3>Scoreboard:</h3>
+      <h3>Pointtavle:</h3>
       <div id="res-scores"></div>
 
       <div id="host-next">
-        <button onclick="nextRound()" class="btn btn-primary btn-big mt16">Next Round →</button>
+        <button onclick="nextRound()" class="btn btn-primary btn-big mt16">Næste runde →</button>
       </div>
-      <div id="guest-next" class="hidden muted mt16">Waiting for host to continue...</div>
+      <div id="guest-next" class="hidden muted mt16">Venter på at vært fortsætter...</div>
     </div>
   </div>
 
-  <!-- GAME OVER -->
+  <!-- SPIL SLUT -->
   <div id="screen-gameover" class="screen">
     <div class="game-wrap">
-      <h1 class="gradient-text" style="text-align:center;font-size:48px;margin-bottom:8px;">Game Over!</h1>
-      <p class="muted" style="text-align:center;margin-bottom:32px;">The Bureau has filed these results permanently.</p>
+      <h1 class="gradient-text" style="text-align:center;font-size:48px;margin-bottom:8px;">Spil slut!</h1>
+      <p class="muted" style="text-align:center;margin-bottom:32px;">Brevkassen har arkiveret disse resultater for evigt.</p>
       <div id="final-board"></div>
       <div id="host-again">
-        <button onclick="playAgain()" class="btn btn-primary btn-big mt16">Play Again!</button>
+        <button onclick="playAgain()" class="btn btn-primary btn-big mt16">Spil igen!</button>
       </div>
-      <div id="guest-again" class="hidden muted mt16">Waiting for host...</div>
+      <div id="guest-again" class="hidden muted mt16">Venter på vært...</div>
     </div>
   </div>
 

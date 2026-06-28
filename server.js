@@ -33,8 +33,8 @@ function makeRoom(code, gameMode) {
     players: [],
     gameMode: gameMode || 'text',
     state: 'lobby',
-    posterIndex: 0,
-    posterOrder: [],
+    posterId: null,      // socket ID of current poster
+    posterOrder: [],     // shuffled array of socket IDs, one per round
     problem: '',
     submissions: [],
     round: 0,
@@ -52,12 +52,17 @@ function pub(room) {
   };
 }
 
+function getPoster(room) {
+  return room.players.find(p => p.id === room.posterId) || null;
+}
+
 function startProblem(room) {
   if (room.timer) clearTimeout(room.timer);
   room.state = 'problem';
   room.problem = '';
   room.submissions = [];
-  const poster = room.players[room.posterIndex];
+  const poster = getPoster(room);
+  if (!poster) { skipToNext(room); return; }
   io.to(room.code).emit('problemPhase', {
     posterId: poster.id,
     posterName: poster.name,
@@ -70,13 +75,13 @@ function startProblem(room) {
 function startVoting(room) {
   if (room.timer) clearTimeout(room.timer);
   room.state = 'voting';
-  if (room.submissions.length === 0) { endRound(room, null); return; }
-  const poster = room.players[room.posterIndex];
+  const poster = getPoster(room);
+  if (room.submissions.length === 0 || !poster) { endRound(room, null); return; }
   const subs = shuffle(room.submissions).map((s, i) => ({
     id: s.playerId,
     content: s.content,
     isImage: s.isImage,
-    label: `Advice #${i + 1}`,
+    label: `Råd #${i + 1}`,
   }));
   io.to(room.code).emit('votingPhase', {
     submissions: subs,
@@ -103,6 +108,33 @@ function endRound(room, winnerId) {
   });
 }
 
+function endGame(room) {
+  if (room.timer) clearTimeout(room.timer);
+  room.state = 'gameover';
+  const sorted = [...room.players].sort((a, b) => b.score - a.score);
+  io.to(room.code).emit('gameOver', { players: sorted.map(({ id, name, score }) => ({ id, name, score })) });
+}
+
+// Advance to the next round, skipping any posters who have left
+function advanceRound(room) {
+  room.round++;
+  while (room.round < room.totalRounds && !room.players.find(p => p.id === room.posterOrder[room.round])) {
+    room.round++;
+  }
+  if (room.round >= room.totalRounds) {
+    endGame(room);
+  } else {
+    room.posterId = room.posterOrder[room.round];
+    startProblem(room);
+  }
+}
+
+// Skip current round without incrementing score, used when poster leaves
+function skipToNext(room) {
+  if (room.timer) clearTimeout(room.timer);
+  advanceRound(room);
+}
+
 io.on('connection', (socket) => {
 
   socket.on('createRoom', ({ playerName, gameMode }) => {
@@ -119,9 +151,9 @@ io.on('connection', (socket) => {
   socket.on('joinRoom', ({ playerName, roomCode }) => {
     const code = roomCode.toUpperCase().trim();
     const room = rooms.get(code);
-    if (!room) { socket.emit('joinError', 'Room not found!'); return; }
-    if (room.state !== 'lobby') { socket.emit('joinError', 'Game already started!'); return; }
-    if (room.players.length >= 10) { socket.emit('joinError', 'Room is full (max 10)!'); return; }
+    if (!room) { socket.emit('joinError', 'Rum ikke fundet!'); return; }
+    if (room.state !== 'lobby') { socket.emit('joinError', 'Spillet er allerede startet!'); return; }
+    if (room.players.length >= 10) { socket.emit('joinError', 'Rummet er fuldt (maks 10)!'); return; }
     const player = { id: socket.id, name: playerName.trim().slice(0, 20), isHost: false, score: 0 };
     room.players.push(player);
     socket.join(code);
@@ -144,11 +176,11 @@ io.on('connection', (socket) => {
     if (!room) return;
     const me = room.players.find(p => p.id === socket.id);
     if (!me?.isHost) return;
-    if (room.players.length < 2) { socket.emit('gameError', 'Need at least 2 players!'); return; }
+    if (room.players.length < 2) { socket.emit('gameError', 'Skal have mindst 2 spillere!'); return; }
     room.round = 0;
     room.totalRounds = room.players.length;
-    room.posterOrder = shuffle([...Array(room.players.length).keys()]);
-    room.posterIndex = room.posterOrder[0];
+    room.posterOrder = shuffle(room.players.map(p => p.id));
+    room.posterId = room.posterOrder[0];
     room.players.forEach(p => { p.score = 0; });
     startProblem(room);
   });
@@ -156,11 +188,11 @@ io.on('connection', (socket) => {
   socket.on('submitProblem', ({ problem }) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.state !== 'problem') return;
-    const poster = room.players[room.posterIndex];
-    if (poster.id !== socket.id) return;
+    if (room.posterId !== socket.id) return;
     room.problem = problem.trim().slice(0, 500);
     room.state = 'advice';
-    const timerSec = room.gameMode === 'image' ? 300 : 90;
+    const poster = getPoster(room);
+    const timerSec = room.gameMode === 'image' ? 180 : 90;
     io.to(room.code).emit('advicePhase', {
       problem: room.problem,
       posterName: poster.name,
@@ -176,8 +208,7 @@ io.on('connection', (socket) => {
   socket.on('submitAdvice', ({ content, isImage }) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.state !== 'advice') return;
-    const poster = room.players[room.posterIndex];
-    if (socket.id === poster.id) return;
+    if (socket.id === room.posterId) return;
     if (room.submissions.find(s => s.playerId === socket.id)) return;
     const player = room.players.find(p => p.id === socket.id);
     if (!player) return;
@@ -187,18 +218,18 @@ io.on('connection', (socket) => {
       content: isImage ? content : content.trim().slice(0, 1000),
       isImage: !!isImage,
     });
+    const nonPosters = room.players.filter(p => p.id !== room.posterId).length;
     io.to(room.code).emit('submissionUpdate', {
       count: room.submissions.length,
-      total: room.players.length - 1,
+      total: nonPosters,
     });
-    if (room.submissions.length >= room.players.length - 1) startVoting(room);
+    if (room.submissions.length >= nonPosters) startVoting(room);
   });
 
   socket.on('voteWinner', ({ winnerId }) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || room.state !== 'voting') return;
-    const poster = room.players[room.posterIndex];
-    if (poster.id !== socket.id) return;
+    if (room.posterId !== socket.id) return;
     endRound(room, winnerId);
   });
 
@@ -207,15 +238,7 @@ io.on('connection', (socket) => {
     if (!room || room.state !== 'results') return;
     const me = room.players.find(p => p.id === socket.id);
     if (!me?.isHost) return;
-    room.round++;
-    if (room.round >= room.totalRounds) {
-      room.state = 'gameover';
-      const sorted = [...room.players].sort((a, b) => b.score - a.score);
-      io.to(room.code).emit('gameOver', { players: sorted.map(({ id, name, score }) => ({ id, name, score })) });
-    } else {
-      room.posterIndex = room.posterOrder[room.round];
-      startProblem(room);
-    }
+    advanceRound(room);
   });
 
   socket.on('playAgain', () => {
@@ -234,28 +257,59 @@ io.on('connection', (socket) => {
     if (!code) return;
     const room = rooms.get(code);
     if (!room) return;
+
     const wasHost = room.players.find(p => p.id === socket.id)?.isHost;
+    const wasPoster = room.posterId === socket.id;
     room.players = room.players.filter(p => p.id !== socket.id);
+
+    // Empty room — delete it
     if (room.players.length === 0) {
       if (room.timer) clearTimeout(room.timer);
       rooms.delete(code);
       return;
     }
+
     if (wasHost) room.players[0].isHost = true;
+
     io.to(code).emit('playerLeft', {
       playerId: socket.id,
       players: room.players.map(({ id, name, isHost, score }) => ({ id, name, isHost, score })),
     });
-    // If poster left during active round, advance
-    if (room.state === 'problem' || room.state === 'advice') {
-      room.posterIndex = Math.min(room.posterIndex, room.players.length - 1);
-      if (room.players.length < 2) {
-        room.state = 'lobby';
-        io.to(code).emit('backToLobby', { room: pub(room) });
-      }
+
+    // Lobby — nothing else to do
+    if (room.state === 'lobby') return;
+
+    // Only one player left — back to lobby
+    if (room.players.length < 2) {
+      if (room.timer) clearTimeout(room.timer);
+      room.state = 'lobby';
+      io.to(code).emit('backToLobby', { room: pub(room) });
+      return;
     }
+
+    if (room.state === 'problem' && wasPoster) {
+      // Poster left before writing their problem — skip their round
+      skipToNext(room);
+    } else if (room.state === 'advice') {
+      if (wasPoster) {
+        // Poster left during advice — skip their round
+        if (room.timer) clearTimeout(room.timer);
+        skipToNext(room);
+      } else {
+        // Non-poster left — check if all remaining players already submitted
+        const nonPosters = room.players.filter(p => p.id !== room.posterId).length;
+        if (nonPosters === 0 || room.submissions.length >= nonPosters) {
+          if (room.timer) clearTimeout(room.timer);
+          startVoting(room);
+        }
+      }
+    } else if (room.state === 'voting' && wasPoster) {
+      // Poster left during voting — end round with no winner
+      endRound(room, null);
+    }
+    // results / gameover states: just continue as normal
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Bad Advice Bureau on port ${PORT}`));
+server.listen(PORT, () => console.log(`Brevkassen kører på port ${PORT}`));

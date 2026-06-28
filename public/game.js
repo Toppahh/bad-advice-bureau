@@ -14,7 +14,7 @@ const S = {
   timerTotal: 0,
 };
 
-// ── Screen helpers ──
+// ── Skærm hjælpere ──
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -26,7 +26,7 @@ function hide(id) { el(id)?.classList.add('hidden'); }
 function setText(id, v) { const e = el(id); if (e) e.textContent = v; }
 function setHtml(id, v) { const e = el(id); if (e) e.innerHTML = v; }
 
-// ── Welcome ──
+// ── Velkomst ──
 
 function toggleJoin() {
   el('join-form').classList.toggle('hidden');
@@ -34,7 +34,7 @@ function toggleJoin() {
 
 function createRoom() {
   const name = el('inp-name').value.trim();
-  if (!name) { welErr('Enter your name first!'); return; }
+  if (!name) { welErr('Skriv dit navn først!'); return; }
   S.myName = name;
   socket.emit('createRoom', { playerName: name, gameMode: 'text' });
 }
@@ -42,8 +42,8 @@ function createRoom() {
 function joinRoom() {
   const name = el('inp-name').value.trim();
   const code = el('inp-code').value.trim().toUpperCase();
-  if (!name) { welErr('Enter your name first!'); return; }
-  if (code.length !== 4) { welErr('Enter the 4-letter room code!'); return; }
+  if (!name) { welErr('Skriv dit navn først!'); return; }
+  if (code.length !== 4) { welErr('Indtast den 4-bogstavs rumkode!'); return; }
   S.myName = name;
   socket.emit('joinRoom', { playerName: name, roomCode: code });
 }
@@ -76,17 +76,19 @@ function renderPlayers(players) {
     <div class="player-item">
       <span>${p.isHost ? '👑' : '👤'}</span>
       <span>${esc(p.name)}</span>
-      ${p.id === S.myId ? '<span class="you-tag">(you)</span>' : ''}
+      ${p.id === S.myId ? '<span class="you-tag">(dig)</span>' : ''}
     </div>`).join(''));
 }
 
-function modeLabel(m) { return m === 'image' ? '🖼️ Image Mode — 5 minutes' : '✍️ Text Mode — 90 seconds'; }
+function modeLabel(m) {
+  return m === 'image' ? '🖼️ Billedmodus — 3 minutter' : '✍️ Tekstmodus — 90 sekunder';
+}
 
 function copyCode() {
   navigator.clipboard.writeText(S.roomCode).then(() => {
     const b = document.querySelector('.btn-copy');
-    b.textContent = '✅ Copied!';
-    setTimeout(() => b.textContent = '📋 Copy', 2000);
+    b.textContent = '✅ Kopieret!';
+    setTimeout(() => b.textContent = '📋 Kopiér', 2000);
   });
 }
 
@@ -99,7 +101,7 @@ function startGame() {
   socket.emit('startGame');
 }
 
-// ── Problem phase ──
+// ── Problem fase ──
 
 function showProblemPhase(data) {
   showScreen('problem');
@@ -126,7 +128,7 @@ function submitProblem() {
 
 el('inp-problem').addEventListener('input', e => setText('pr-chars', e.target.value.length));
 
-// ── Advice phase ──
+// ── Råd fase ──
 
 function showAdvicePhase(data) {
   showScreen('advice');
@@ -174,12 +176,12 @@ function showSubmitted() {
 
 el('inp-advice').addEventListener('input', e => setText('adv-chars', e.target.value.length));
 
-// ── Image handling ──
+// ── Billedhåndtering ──
 
 function onFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
-  if (!file.type.startsWith('image/')) { alert('Please pick an image file.'); return; }
+  if (!file.type.startsWith('image/')) { alert('Vælg venligst en billedfil.'); return; }
   const reader = new FileReader();
   reader.onload = e => compressAndSet(e.target.result);
   reader.readAsDataURL(file);
@@ -222,8 +224,9 @@ function setImgPreview(src) {
     el('btn-submit-img').disabled = false;
   };
   img.onerror = () => {
-    alert('Could not load that image. Try a different URL or upload a file.');
+    alert('Kunne ikke indlæse billedet. Prøv en anden URL eller upload en fil.');
     S.imageData = null;
+    img.src = '';
   };
 }
 
@@ -238,7 +241,7 @@ function clearImg() {
 
 function resetImg() { clearImg(); }
 
-// Clipboard paste
+// Udklipsholder indsætning
 document.addEventListener('paste', e => {
   const scr = document.querySelector('.screen.active');
   if (!scr || scr.id !== 'screen-advice') return;
@@ -253,7 +256,7 @@ document.addEventListener('paste', e => {
   }
 });
 
-// Drag & drop
+// Træk & slip
 const dz = el('drop-zone');
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
@@ -269,7 +272,11 @@ function startTimer(sec) {
   if (S.timerInt) clearInterval(S.timerInt);
   S.timerSec = sec; S.timerTotal = sec;
   tickTimer();
-  S.timerInt = setInterval(() => { S.timerSec--; if (S.timerSec <= 0) { S.timerSec = 0; clearInterval(S.timerInt); } tickTimer(); }, 1000);
+  S.timerInt = setInterval(() => {
+    S.timerSec--;
+    if (S.timerSec <= 0) { S.timerSec = 0; clearInterval(S.timerInt); }
+    tickTimer();
+  }, 1000);
 }
 
 function tickTimer() {
@@ -279,10 +286,10 @@ function tickTimer() {
   fill.style.width = pct + '%';
   fill.className = 'timer-fill' + (pct < 10 ? ' danger' : pct < 30 ? ' warn' : '');
   const m = Math.floor(S.timerSec / 60), s = S.timerSec % 60;
-  setText('timer-txt', m > 0 ? `${m}:${s.toString().padStart(2,'0')}` : `${s}s`);
+  setText('timer-txt', m > 0 ? `${m}:${s.toString().padStart(2, '0')}` : `${s}s`);
 }
 
-// ── Voting phase ──
+// ── Afstemning fase ──
 
 function showVotingPhase(data) {
   if (S.timerInt) clearInterval(S.timerInt);
@@ -299,9 +306,9 @@ function showVotingPhase(data) {
 
   setHtml('vote-grid', data.submissions.map((sub, i) => `
     <div class="sub-card ${isPoster ? 'clickable' : ''}" ${isPoster ? `onclick="castVote('${sub.id}', this)"` : ''}>
-      <div class="sub-card-label">Advice #${i + 1}</div>
+      <div class="sub-card-label">${esc(sub.label)}</div>
       <div class="sub-card-body">${subContent(sub)}</div>
-      ${isPoster ? `<button class="vote-btn" onclick="event.stopPropagation(); castVote('${sub.id}', this.closest('.sub-card'))">👑 Pick This One!</button>` : ''}
+      ${isPoster ? `<button class="vote-btn" onclick="event.stopPropagation(); castVote('${sub.id}', this.closest('.sub-card'))">👑 Vælg denne!</button>` : ''}
     </div>`).join(''));
 }
 
@@ -313,7 +320,7 @@ function castVote(winnerId, card) {
   socket.emit('voteWinner', { winnerId });
 }
 
-// ── Results ──
+// ── Resultater ──
 
 function showResults(data) {
   if (S.timerInt) clearInterval(S.timerInt);
@@ -337,8 +344,8 @@ function showResults(data) {
   const sorted = [...data.players].sort((a, b) => b.score - a.score);
   setHtml('res-scores', sorted.map(p => `
     <div class="score-row">
-      <span>${esc(p.name)} ${p.id === S.myId ? '<span class="you-tag">(you)</span>' : ''}</span>
-      <span class="score-pts">${p.score} pts</span>
+      <span>${esc(p.name)} ${p.id === S.myId ? '<span class="you-tag">(dig)</span>' : ''}</span>
+      <span class="score-pts">${p.score} pt</span>
     </div>`).join(''));
 
   if (S.isHost) { show('host-next'); hide('guest-next'); }
@@ -347,16 +354,16 @@ function showResults(data) {
 
 function nextRound() { socket.emit('nextRound'); }
 
-// ── Game over ──
+// ── Spil slut ──
 
 function showGameOver(players) {
   showScreen('gameover');
-  const medals = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+  const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
   setHtml('final-board', players.map((p, i) => `
     <div class="final-row">
-      <span class="final-rank">${medals[i] || (i+1)+'.'}</span>
-      <span class="final-player">${esc(p.name)} ${p.id === S.myId ? '<span class="you-tag">(you)</span>' : ''}</span>
-      <span class="final-score">${p.score} pts</span>
+      <span class="final-rank">${medals[i] || (i + 1) + '.'}</span>
+      <span class="final-player">${esc(p.name)} ${p.id === S.myId ? '<span class="you-tag">(dig)</span>' : ''}</span>
+      <span class="final-score">${p.score} pt</span>
     </div>`).join(''));
   if (S.isHost) { show('host-again'); hide('guest-again'); }
   else { hide('host-again'); show('guest-again'); }
@@ -364,24 +371,24 @@ function showGameOver(players) {
 
 function playAgain() { socket.emit('playAgain'); }
 
-// ── Helpers ──
+// ── Hjælpefunktioner ──
 
 function subContent(sub) {
-  if (sub.isImage) return `<img src="${esc(sub.content)}" alt="advice" loading="lazy" onerror="this.parentElement.textContent='[Image failed]'">`;
+  if (sub.isImage) return `<img src="${esc(sub.content)}" alt="råd" loading="lazy" onerror="this.parentElement.textContent='[Billede kunne ikke indlæses]'">`;
   return esc(sub.content);
 }
 
 function subContentLarge(sub) {
-  if (sub.isImage) return `<img src="${esc(sub.content)}" style="max-width:100%;max-height:280px;border-radius:10px;object-fit:contain;" alt="winning advice" loading="lazy">`;
+  if (sub.isImage) return `<img src="${esc(sub.content)}" style="max-width:100%;max-height:280px;border-radius:10px;object-fit:contain;" alt="vindende råd" loading="lazy">`;
   return `"${esc(sub.content)}"`;
 }
 
 function esc(str) {
   if (typeof str !== 'string') return '';
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
-// ── Socket events ──
+// ── Socket-hændelser ──
 
 socket.on('roomCreated', ({ code, player, room }) => {
   S.myId = player.id; S.isHost = true; S.roomCode = code; S.gameMode = room.gameMode;
@@ -422,13 +429,14 @@ socket.on('problemPhase', data => showProblemPhase(data));
 socket.on('advicePhase', data => showAdvicePhase(data));
 
 socket.on('submissionUpdate', ({ count, total }) => {
-  const msg = `${count} / ${total} advice submitted`;
+  const msg = `${count} / ${total} råd modtaget`;
   setText('poster-sub-count', msg); setText('sub-count', msg);
 });
 
 socket.on('votingPhase', data => showVotingPhase(data));
 socket.on('roundResults', data => showResults(data));
 socket.on('gameOver', ({ players }) => showGameOver(players));
+
 socket.on('backToLobby', ({ room }) => {
   S.gameMode = room.gameMode;
   showScreen('lobby'); renderLobby(room);
